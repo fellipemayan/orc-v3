@@ -243,6 +243,14 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
   dragOverCategoryId.value = null
   emit('category-drop', props.group.id, catId, e)
 }
+
+function rowProgressStyle(catId: string) {
+  const p = props.getProgress(catId)
+  return {
+    '--alloc-pct': `${Math.max(0, Math.min(100, p.allocatedPercent))}%`,
+    '--act-pct': `${Math.max(0, Math.min(100, p.activityPercent))}%`,
+  }
+}
 </script>
 
 <template>
@@ -292,30 +300,35 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
         </button>
       </div>
 
-      <div class="group-summary tabular-nums">
-        <span class="summary-col">{{ formatCentsToBrl(groupTotals.assigned) }}</span>
-        <span class="summary-col">{{ formatCentsToBrl(groupTotals.activity) }}</span>
-        <span class="summary-col" :class="{ 'is-negative': groupTotals.available < 0 }">
-          {{ formatCentsToBrl(groupTotals.available) }}
-        </span>
+      <span class="summary-col tabular-nums">{{ formatCentsToBrl(groupTotals.assigned) }}</span>
+      <span class="summary-col tabular-nums">{{ formatCentsToBrl(groupTotals.activity) }}</span>
+      <span class="summary-col tabular-nums" :class="{ 'is-negative': groupTotals.available < 0 }">
+        {{ formatCentsToBrl(groupTotals.available) }}
+      </span>
 
-        <button
-          type="button"
-          class="icon-action"
-          data-orc-menu-trigger
-          aria-label="Ações do grupo"
-          :aria-expanded="openGroupMenuId === group.id"
-          @click.stop="toggleGroupMenu(group.id, $event)"
-        >
-          ⋮
-        </button>
-      </div>
+      <button
+        type="button"
+        class="icon-action"
+        data-orc-menu-trigger
+        aria-label="Ações do grupo"
+        :aria-expanded="openGroupMenuId === group.id"
+        @click.stop="toggleGroupMenu(group.id, $event)"
+      >
+        ⋮
+      </button>
     </header>
 
     <div class="collapse-wrap" :class="{ 'is-collapsed': isCollapsed }">
       <div class="collapse-inner">
         <div class="table-wrap">
           <table class="budget-table">
+            <colgroup>
+              <col class="col-cat">
+              <col class="col-num">
+              <col class="col-num">
+              <col class="col-num">
+              <col class="col-actions">
+            </colgroup>
             <thead>
               <tr>
                 <th scope="col" class="cat-col">
@@ -352,7 +365,11 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
                 v-for="cat in categories"
                 :key="cat.id"
                 class="category-row"
-                :class="{ 'is-row-drag-over': dragOverCategoryId === cat.id }"
+                :class="[
+                  `progress--${getProgress(cat.id).variant}`,
+                  { 'is-row-drag-over': dragOverCategoryId === cat.id },
+                ]"
+                :style="rowProgressStyle(cat.id)"
                 @dragover="handleCategoryDragOver(cat.id, $event)"
                 @dragleave="handleCategoryDragLeave(cat.id)"
                 @drop="handleCategoryDrop(cat.id, $event)"
@@ -383,7 +400,7 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
                       </div>
 
                       <template v-for="progress in [getProgress(cat.id)]" :key="cat.id">
-                        <div class="progress-wrap">
+                        <div class="progress-wrap desktop-only">
                           <div class="progress-track" :class="`progress--${progress.variant}`">
                             <span
                               class="progress-fill progress-fill--allocated"
@@ -575,6 +592,8 @@ table td, span {
   --num-col-w: 8rem;
   --actions-col-w: 2rem;
   --cell-pad-x: 0.5rem;
+  --bar-alloc: color-mix(in oklch, var(--status-green-text) 35%, transparent);
+  --bar-act: var(--status-green-text);
   min-width: 0;
   max-width: 100%;
   border-top: 1px solid var(--color-border);
@@ -633,7 +652,7 @@ table td, span {
   justify-content: flex-end;
   width: 100%;
   height: 100%;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem var(--cell-pad-x);
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -646,7 +665,8 @@ table td, span {
   background: color-mix(in oklch, var(--color-surface) 80%, var(--color-text) 20%);
 }
 
-.actions-col .icon-action {
+.actions-col .icon-action,
+.group-header .icon-action {
   width: 100%;
   height: 100%;
   padding: 0.25rem 0;
@@ -656,19 +676,20 @@ table td, span {
   border-color: var(--color-text);
 }
 
+/* Mesma grade de colunas da tabela para alinhar totais verticalmente */
 .group-header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, var(--num-col-w)) var(--actions-col-w);
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0;
   padding: 0;
 }
 
 .group-title-wrap {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.35rem;
+  min-width: 0;
   padding: 0.25rem 0.5rem;
 }
 
@@ -680,20 +701,19 @@ table td, span {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-}
-
-.group-summary {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .summary-col {
-  width: var(--num-col-w);
+  width: 100%;
+  min-width: 0;
   padding: 0.25rem var(--cell-pad-x);
   text-align: right;
-  justify-content: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .icon-action {
@@ -716,8 +736,17 @@ table td, span {
 
 .budget-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
+}
+
+.col-num {
+  width: var(--num-col-w);
+}
+
+.col-actions {
+  width: var(--actions-col-w);
 }
 
 .budget-table thead {
@@ -726,12 +755,12 @@ table td, span {
 
 .budget-table th,
 .budget-table td {
-  padding: 0.25rem 0.5rem;
-  border-bottom: 1px solid color-mix(in oklch, var(--color-border) 70%, transparent);
+  padding: 0.25rem var(--cell-pad-x);
+  border-bottom: 1px dashed var(--color-border-strong);
   vertical-align: middle;
 }
 
-.budget-table tbody tr:last-child td {
+.budget-table tbody tr:last-child > td {
   border-bottom: 0;
 }
 
@@ -742,6 +771,8 @@ table td, span {
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
   text-align: left;
+  border-bottom-style: solid;
+  border-bottom-color: color-mix(in oklch, var(--color-border) 70%, transparent);
 }
 
 .cat-col {
@@ -760,24 +791,31 @@ table td, span {
 }
 
 .category-row {
-  background-color: var(--color-bg);
+  --row-bg: var(--color-bg);
+  background-color: var(--row-bg);
   transition: background-color var(--transition-fast);
 }
 
-.category-row:nth-child(even) > td {
-  background-color: var(--color-surface);
+.category-row:nth-child(even) {
+  --row-bg: var(--color-surface);
 }
 
-.category-row:hover > td {
-  background-color: var(--color-surface-hover);
+.category-row:hover {
+  --row-bg: var(--color-surface-hover);
 }
 
 .category-row > td {
-  border-bottom: 1px dashed var(--color-border-strong);
+  background-color: var(--row-bg);
 }
 
-.category-row:last-child > td {
-  border-bottom: 0;
+.category-row.progress--under,
+.category-row.progress--goal-progress {
+  --bar-alloc: var(--status-yellow-text);
+}
+
+.category-row.progress--over {
+  --bar-alloc: var(--status-red-text);
+  --bar-act: var(--status-red-text);
 }
 
 .cat-main {
@@ -985,9 +1023,23 @@ table td, span {
 
 @media (max-width: 720px) {
   .group-card {
-    --num-col-w: 4rem;
+    --num-col-w: 5.75rem;
     --actions-col-w: 1.5rem;
     --cell-pad-x: 0.25rem;
+  }
+
+  .desktop-only {
+    display: none;
+  }
+
+  /* Barra na base da linha sem criar 6ª coluna */
+  .category-row > td {
+    background-image:
+      linear-gradient(to right, var(--bar-alloc) 0 var(--alloc-pct, 0%), transparent var(--alloc-pct, 0%)),
+      linear-gradient(to right, var(--bar-act) 0 var(--act-pct, 0%), transparent var(--act-pct, 0%));
+    background-repeat: no-repeat;
+    background-position: left bottom, left bottom;
+    background-size: 100% 2px, 100% 2px;
   }
 
   .col-label--full {
@@ -1006,26 +1058,9 @@ table td, span {
     text-overflow: ellipsis;
   }
 
-  .group-header {
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-  }
-
   .group-title-wrap {
-    min-width: 0;
-    flex: 1 1 auto;
     gap: 0.2rem;
     padding: 0.25rem;
-  }
-
-  .group-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .group-summary {
-    flex-shrink: 0;
   }
 
   .summary-col,
@@ -1060,11 +1095,6 @@ table td, span {
     white-space: nowrap;
   }
 
-  .progress-wrap {
-    flex: 0 0 auto;
-  }
-
-  .progress-label,
   .drag-handle {
     display: none;
   }
