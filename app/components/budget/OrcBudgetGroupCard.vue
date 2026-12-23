@@ -19,9 +19,11 @@ const props = defineProps<{
   categories: CategoryRecord[]
   monthRowByCategoryId: Map<string, MonthCategoryRow>
   getProgress: (categoryId: string) => CategoryProgressView
+  collapsed?: boolean
 }>()
 
 const emit = defineEmits<{
+  'toggle-collapse': [groupId: string]
   'group-drag-start': [groupId: string, event: DragEvent]
   'group-drop': [targetGroupId: string, event: DragEvent]
   'category-drag-start': [categoryId: string, event: DragEvent]
@@ -54,12 +56,20 @@ const activeCategory = computed(() =>
   props.categories.find((cat) => cat.id === openCategoryMenuId.value) ?? null,
 )
 
-const isCollapsed = ref(false)
+const isCollapsed = computed(() => Boolean(props.collapsed))
 
 function toggleCollapse() {
-  isCollapsed.value = !isCollapsed.value
-  if (isCollapsed.value) closeMenus()
+  const nextCollapsed = !isCollapsed.value
+  if (nextCollapsed) closeMenus()
+  emit('toggle-collapse', props.group.id)
 }
+
+watch(
+  () => props.collapsed,
+  (collapsed) => {
+    if (collapsed) closeMenus()
+  },
+)
 
 function getRow(catId: string): MonthCategoryRow | undefined {
   return props.monthRowByCategoryId.get(catId)
@@ -370,7 +380,6 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
                           {{ getCategoryIcon(cat) }}
                         </span>
                         <span class="cat-name">{{ cat.name }}</span>
-                        <!-- <span class="cat-kind">{{ kindBadgeLabel(cat.kind) }}</span> -->
                       </div>
 
                       <template v-for="progress in [getProgress(cat.id)]" :key="cat.id">
@@ -473,7 +482,7 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
           <span class="material-symbols-outlined menu-icon" aria-hidden="true">edit</span>
           <span>Editar grupo</span>
         </button>
-        <hr/>
+        <hr>
         <button
           type="button"
           role="menuitem"
@@ -542,7 +551,7 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
           <span class="material-symbols-outlined menu-icon" aria-hidden="true">balance</span>
           <span>Rebalancear meta</span>
         </button>
-        <hr/>
+        <hr>
         <button
           type="button"
           role="menuitem"
@@ -558,7 +567,7 @@ function handleCategoryDrop(catId: string, e: DragEvent) {
 </template>
 
 <style scoped>
-table td, span{
+table td, span {
   font-size: 0.875rem;
 }
 
@@ -566,6 +575,8 @@ table td, span{
   --num-col-w: 8rem;
   --actions-col-w: 2rem;
   --cell-pad-x: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -599,10 +610,10 @@ table td, span{
   transform: rotate(-90deg);
 }
 
-/* Animação de colapso sem estourar tabela */
 .collapse-wrap {
   display: grid;
   grid-template-rows: 1fr;
+  min-width: 0;
   transition: grid-template-rows var(--transition-fast);
 }
 
@@ -612,12 +623,8 @@ table td, span{
 
 .collapse-inner {
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
-}
-
-/* Células com botão sem padding próprio; o botão assume o padding padrão da célula */
-.budget-table td.cell-btn-td {
-  padding: 0;
 }
 
 .cell-value-btn {
@@ -633,6 +640,10 @@ table td, span{
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.cell-value-btn:hover {
+  background: color-mix(in oklch, var(--color-surface) 80%, var(--color-text) 20%);
 }
 
 .actions-col .icon-action {
@@ -697,6 +708,9 @@ table td, span{
 }
 
 .table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -802,14 +816,6 @@ table td, span{
   font-weight: 500;
 }
 
-.cat-kind {
-  font-size: 0.72rem;
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-}
-
 .progress-wrap {
   display: flex;
   flex: 1;
@@ -854,20 +860,6 @@ table td, span{
 .progress-label {
   font-size: 0.78rem;
   color: var(--color-text-muted);
-}
-
-.cell-value-btn {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  border-radius: var(--radius-md);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.cell-value-btn:hover {
-  background: color-mix(in oklch, var(--color-surface) 80%, var(--color-text) 20%);
 }
 
 .drag-handle {

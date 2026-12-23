@@ -162,7 +162,7 @@ html {
   font-size: 16px;
   line-height: 1.45;
   color: var(--color-text);
-  background-color: var(--color-bg);
+  background-color: var(--color-surface);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

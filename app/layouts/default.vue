@@ -226,6 +226,7 @@ onMounted(async () => {
 .app-shell {
   display: grid;
   grid-template-columns: 17.5rem minmax(0, 1fr);
+  align-content: start;
   min-height: 100dvh;
   transition: grid-template-columns 180ms ease;
 }
@@ -236,7 +237,11 @@ onMounted(async () => {
 
 .app-content {
   background-color: var(--color-surface);
+  align-self: stretch;
+  align-content: start;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 @media (max-width: 900px) {

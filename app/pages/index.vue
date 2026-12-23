@@ -59,13 +59,14 @@ const {
   shiftMonthIso,
 } = useOrcCycleSettings()
 
+const snackbar = useOrcSnackbar()
 const {
   message: snackbarMessage,
   kind: snackbarKind,
   undoAction: snackbarUndoAction,
   clear: clearSnackbar,
   triggerUndo: triggerSnackbarUndo,
-} = useOrcSnackbar()
+} = snackbar
 
 const snackbarUndoLabel = computed(() => snackbarUndoAction.value?.label ?? '')
 const snackbarUndoDisabled = computed(() => !snackbarUndoAction.value)
@@ -116,6 +117,64 @@ const readyToAssignState = computed(() => {
   if (readyToAssign.value < 0) return 'negative'
   return 'balanced'
 })
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+// Persistência de grupos colapsados por orçamento
+const COLLAPSED_GROUPS_STORAGE_PREFIX = 'orc:collapsed-groups:'
+const collapsedGroupIds = ref<string[]>([])
+
+function getCollapsedStorageKey() {
+  const activeBudgetId = getValidBudgetId() || budgetId.value || 'default'
+  return `${COLLAPSED_GROUPS_STORAGE_PREFIX}${activeBudgetId}`
+}
+
+function loadCollapsedGroups() {
+  if (typeof window === 'undefined') return
+  try {
+    const raw = window.localStorage.getItem(getCollapsedStorageKey())
+    const parsed = raw ? JSON.parse(raw) : []
+    collapsedGroupIds.value = Array.isArray(parsed)
+      ? Array.from(new Set(parsed.map(String)))
+      : []
+  } catch {
+    collapsedGroupIds.value = []
+  }
+}
+
+function persistCollapsedGroups() {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(
+      getCollapsedStorageKey(),
+      JSON.stringify(Array.from(new Set(collapsedGroupIds.value.map(String)))),
+    )
+  } catch {
+    // Ignora falha de quota/privacidade do storage
+  }
+}
+
+function toggleGroupCollapsed(groupId: string) {
+  const id = String(groupId)
+  if (collapsedGroupIds.value.includes(id)) {
+    collapsedGroupIds.value = collapsedGroupIds.value.filter((item) => item !== id)
+  } else {
+    collapsedGroupIds.value = [...collapsedGroupIds.value, id]
+  }
+  persistCollapsedGroups()
+}
+
+watch(
+  budgetId,
+  (nextBudgetId) => {
+    if (nextBudgetId) {
+      loadCollapsedGroups()
+    }
+  },
+  { immediate: true },
+)
 
 // Controle do seletor de ciclo (popover desktop / dialog mobile)
 function syncMobileMedia() {
@@ -261,8 +320,8 @@ const coverForm = reactive({
 const quickTxForm = reactive({
   accountId: '',
   categoryId: '',
-  date: new Date().toISOString().slice(0, 10),
-  effectiveDate: new Date().toISOString().slice(0, 10),
+  date: todayIso(),
+  effectiveDate: todayIso(),
   payee: '',
   direction: 'outflow' as TxDirection,
   amountCents: 0,
@@ -603,9 +662,12 @@ function openCoverDialog(toCategoryId?: string) {
 }
 function openQuickTxDialog(categoryId = '') {
   quickTxDialogError.value = ''
+  const now = todayIso()
   const alt = accounts.value.find((a) => String(a.id) !== String(quickTxForm.accountId))
   Object.assign(quickTxForm, {
     categoryId: categoryId || categories.value[0]?.id || '',
+    date: now,
+    effectiveDate: now,
     payee: '',
     direction: 'outflow',
     amountCents: 0,
@@ -768,7 +830,7 @@ async function handleQuickTx() {
 
     dialogs.value?.closeQuickTx()
 
-    const snackbarApi = useOrcSnackbar() as Record<string, any>
+    const snackbarApi = snackbar as Record<string, any>
     if (typeof snackbarApi.notifyUndoable === 'function') {
       snackbarApi.notifyUndoable('Movimento lançado.', {
         label: 'Desfazer',
@@ -794,6 +856,7 @@ onMounted(async () => {
   selectedYear.value = active.year
   selectedMonth.value = active.month
   await initBudgetContext()
+  loadCollapsedGroups()
   await loadCycle()
 })
 
@@ -843,16 +906,6 @@ onBeforeUnmount(() => {
           >
             <span class="material-symbols-outlined">chevron_right</span>
           </button>
-
-          <!-- <button
-            v-if="!isCurrentCycle"
-            type="button"
-            class="cycle-today-btn"
-            :disabled="loading || persistingOrder"
-            @click="goToCurrentCycle"
-          >
-            Mês atual
-          </button> -->
         </div>
 
         <div class="ready-to-assign" :class="`rta-${readyToAssignState}`">
@@ -994,9 +1047,11 @@ onBeforeUnmount(() => {
         v-for="group in groups"
         :key="group.id"
         :group="group"
+        :collapsed="collapsedGroupIds.includes(String(group.id))"
         :categories="categoriesByGroup.get(group.id) ?? []"
         :month-row-by-category-id="monthRowByCategoryId"
         :get-progress="getCategoryProgress"
+        @toggle-collapse="toggleGroupCollapsed"
         @group-drag-start="onGroupDragStart"
         @group-drop="onGroupDrop"
         @category-drag-start="onCategoryDragStart"
@@ -1067,8 +1122,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.budget-page { display: grid; gap: 0; }
-.budget-sticky-head { display: grid; }
+.budget-page {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  align-self: stretch;
+  justify-self: stretch;
+  align-content: start;
+  min-height: 100%;
+}
+
+.budget-sticky-head {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+}
 
 .sr-only {
   position: absolute;
@@ -1213,7 +1284,16 @@ onBeforeUnmount(() => {
 .rta-negative .rta-value { color: var(--status-red-text); }
 
 .budget-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; background-color: var(--color-surface); }
-.budget-groups { display: grid; }
+
+.budget-groups {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
 
 @media (max-width: 720px) {
   .budget-sticky-head {
@@ -1222,7 +1302,6 @@ onBeforeUnmount(() => {
     z-index: 30;
     background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
-    /* box-shadow: 0 6px 18px color-mix(in oklch, var(--color-text) 8%, transparent); */
   }
 
   .cycle-toolbar {
@@ -1237,10 +1316,6 @@ onBeforeUnmount(() => {
   .cycle-trigger {
     flex: 1 1 auto;
     justify-content: center;
-  }
-
-  .cycle-today-btn {
-    flex: 1 1 100%;
   }
 
   .ready-to-assign {
