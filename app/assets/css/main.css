@@ -1,0 +1,474 @@
+/* ==========================================================================
+   1. Tokens (Cores base + relativas em OKLCH, tipografia, raios e sombras)
+   ========================================================================== */
+:root {
+  /* Fontes */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-icon: 'Material Symbols Outlined';
+
+  /* Superfícies e texto neutros */
+  --color-bg: oklch(0.98 0.003 260);
+  --color-surface: oklch(1 0 0);
+  --color-surface-muted: oklch(0.96 0.005 260);
+  --color-surface-hover: oklch(0.935 0.006 260);
+  --color-border: oklch(0.89 0.008 260);
+  --color-border-strong: oklch(0.78 0.012 260);
+
+  --color-text: oklch(0.21 0.014 260);
+  --color-text-muted: oklch(0.5 0.015 260);
+  --color-text-inverse: oklch(0.99 0.002 260);
+
+  /* Cores base de status */
+  --status-green-base: oklch(0.58 0.16 148);
+  --status-yellow-base: oklch(0.74 0.16 85);
+  --status-red-base: oklch(0.58 0.21 27);
+
+  /* Cores relativas — Verde (Financiado / Totalmente gasto / Atividade) */
+  --status-green-bar: var(--status-green-base);
+  --status-green-bar-soft: oklch(from var(--status-green-base) calc(l + 0.22) calc(c * 0.75) h);
+  --status-green-text: oklch(from var(--status-green-base) calc(l - 0.16) c h);
+  --status-green-bg: oklch(from var(--status-green-base) 0.95 calc(c * 0.28) h);
+
+  /* Cores relativas — Amarelo (Déficit / Meta em progresso) */
+  --status-yellow-bar: var(--status-yellow-base);
+  --status-yellow-bar-soft: oklch(from var(--status-yellow-base) calc(l + 0.14) calc(c * 0.7) h);
+  --status-yellow-text: oklch(from var(--status-yellow-base) calc(l - 0.28) calc(c * 0.95) calc(h - 10));
+  --status-yellow-bg: oklch(from var(--status-yellow-base) 0.96 calc(c * 0.28) h);
+
+  /* Cores relativas — Vermelho (Estouro / Erro / Excluir) */
+  --status-red-bar: var(--status-red-base);
+  --status-red-bar-soft: oklch(from var(--status-red-base) calc(l + 0.08) calc(c * 0.95) h);
+  --status-red-text: oklch(from var(--status-red-base) calc(l - 0.12) c h);
+  --status-red-bg: oklch(from var(--status-red-base) 0.95 calc(c * 0.22) h);
+
+  /* Primária neutra para ações principais */
+  --color-primary: oklch(0.24 0.015 260);
+  --color-primary-hover: oklch(from var(--color-primary) calc(l + 0.08) c h);
+
+  /* Raios, espaçamento e sombras */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-pill: 999px;
+
+  --app-header-height: 3rem;
+  
+  --shadow-dialog: 0 20px 50px oklch(0.15 0.01 260 / 0.18), 0 4px 12px oklch(0.15 0.01 260 / 0.08);
+  --transition-fast: 140ms ease;
+}
+
+/* ==========================================================================
+   1b. Tema escuro (OKLCH relativo)
+   ========================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Superfícies e texto neutros */
+  --color-bg: oklch(0.15 0.01 260);
+  --color-surface: oklch(0.195 0.012 260);
+  --color-surface-muted: oklch(0.24 0.013 260);
+  --color-surface-hover: oklch(0.285 0.014 260);
+  --color-border: oklch(0.31 0.014 260);
+  --color-border-strong: oklch(0.42 0.016 260);
+
+  --color-text: oklch(0.95 0.005 260);
+  --color-text-muted: oklch(0.71 0.012 260);
+  --color-text-inverse: oklch(0.16 0.012 260);
+
+  /* Cores base de status calibradas para fundo escuro */
+  --status-green-base: oklch(0.68 0.16 150);
+  --status-yellow-base: oklch(0.8 0.15 86);
+  --status-red-base: oklch(0.67 0.2 25);
+
+  /* Cores relativas — Verde */
+  --status-green-bar: var(--status-green-base);
+  --status-green-bar-soft: oklch(from var(--status-green-base) calc(l + 0.14) calc(c * 0.72) h);
+  --status-green-text: oklch(from var(--status-green-base) calc(l + 0.16) calc(c * 0.85) h);
+  --status-green-bg: oklch(from var(--status-green-base) 0.26 calc(c * 0.45) h);
+
+  /* Cores relativas — Amarelo */
+  --status-yellow-bar: var(--status-yellow-base);
+  --status-yellow-bar-soft: oklch(from var(--status-yellow-base) calc(l + 0.1) calc(c * 0.65) h);
+  --status-yellow-text: oklch(from var(--status-yellow-base) calc(l + 0.12) calc(c * 0.85) h);
+  --status-yellow-bg: oklch(from var(--status-yellow-base) 0.28 calc(c * 0.45) h);
+
+  /* Cores relativas — Vermelho */
+  --status-red-bar: var(--status-red-base);
+  --status-red-bar-soft: oklch(from var(--status-red-base) calc(l + 0.12) calc(c * 0.78) h);
+  --status-red-text: oklch(from var(--status-red-base) calc(l + 0.16) calc(c * 0.85) h);
+  --status-red-bg: oklch(from var(--status-red-base) 0.26 calc(c * 0.48) h);
+
+  /* Primária */
+  --color-primary: oklch(0.92 0.008 260);
+  --color-primary-hover: oklch(from var(--color-primary) calc(l - 0.09) c h);
+
+  /* Sombra mais profunda para <dialog> */
+  --shadow-dialog: 0 24px 60px oklch(0.05 0.01 260 / 0.65), 0 4px 16px oklch(0.05 0.01 260 / 0.4);
+}
+
+/* Fallback automático quando o usuário ainda não escolheu tema manualmente */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --color-bg: oklch(0.15 0.01 260);
+    --color-surface: oklch(0.195 0.012 260);
+    --color-surface-muted: oklch(0.24 0.013 260);
+    --color-surface-hover: oklch(0.285 0.014 260);
+    --color-border: oklch(0.31 0.014 260);
+    --color-border-strong: oklch(0.42 0.016 260);
+
+    --color-text: oklch(0.95 0.005 260);
+    --color-text-muted: oklch(0.71 0.012 260);
+    --color-text-inverse: oklch(0.16 0.012 260);
+
+    --status-green-base: oklch(0.68 0.16 150);
+    --status-yellow-base: oklch(0.8 0.15 86);
+    --status-red-base: oklch(0.67 0.2 25);
+
+    --status-green-bar: var(--status-green-base);
+    --status-green-bar-soft: oklch(from var(--status-green-base) calc(l + 0.14) calc(c * 0.72) h);
+    --status-green-text: oklch(from var(--status-green-base) calc(l + 0.16) calc(c * 0.85) h);
+    --status-green-bg: oklch(from var(--status-green-base) 0.26 calc(c * 0.45) h);
+
+    --status-yellow-bar: var(--status-yellow-base);
+    --status-yellow-bar-soft: oklch(from var(--status-yellow-base) calc(l + 0.1) calc(c * 0.65) h);
+    --status-yellow-text: oklch(from var(--status-yellow-base) calc(l + 0.12) calc(c * 0.85) h);
+    --status-yellow-bg: oklch(from var(--status-yellow-base) 0.28 calc(c * 0.45) h);
+
+    --status-red-bar: var(--status-red-base);
+    --status-red-bar-soft: oklch(from var(--status-red-base) calc(l + 0.12) calc(c * 0.78) h);
+    --status-red-text: oklch(from var(--status-red-base) calc(l + 0.16) calc(c * 0.85) h);
+    --status-red-bg: oklch(from var(--status-red-base) 0.26 calc(c * 0.48) h);
+
+    --color-primary: oklch(0.92 0.008 260);
+    --color-primary-hover: oklch(from var(--color-primary) calc(l - 0.09) c h);
+
+    --shadow-dialog: 0 24px 60px oklch(0.05 0.01 260 / 0.65), 0 4px 16px oklch(0.05 0.01 260 / 0.4);
+  }
+}
+
+/* ==========================================================================
+   2. Reset base
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+h1, h2, h3, h4, p, figure, blockquote, menu {
+  margin: 0;
+}
+
+ul, ol, menu {
+  padding: 0;
+  list-style: none;
+}
+
+img, svg, video, canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Números tabulares em tabelas, inputs numéricos e classes utilitárias */
+table,
+input[inputmode='numeric'],
+input[type='number'],
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Foco acessível */
+:focus-visible {
+  outline: 2px solid var(--status-green-base);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   3. Ícones — Material Symbols Outlined
+   ========================================================================== */
+.material-symbols-outlined {
+  font-family: var(--font-icon);
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  user-select: none;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 20;
+}
+
+.material-symbols-outlined.is-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+}
+
+.material-symbols-outlined.is-sm {
+  font-size: 1rem;
+}
+
+/* ==========================================================================
+   4. Botões e Botões de ícone
+   ========================================================================== */
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.15rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+button:hover:not(:disabled),
+.btn:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+button:active:not(:disabled),
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled,
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Variante primária (submit dentro de forms/dialogs ou classe .btn-primary) */
+.btn-primary,
+dialog form button[type='submit'] {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+.btn-primary:hover:not(:disabled),
+dialog form button[type='submit']:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+/* Variante destrutiva */
+.btn-danger {
+  background-color: var(--status-red-bg);
+  border-color: oklch(from var(--status-red-base) 0.82 calc(c * 0.45) h);
+  color: var(--status-red-text);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--status-red-bar);
+  border-color: var(--status-red-bar);
+  color: var(--color-text-inverse);
+}
+
+/* Botão de ícone (ex.: drag handle, fechar modal, ações compactas) */
+.icon-btn {
+  width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-muted);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  border-color: transparent;
+  color: var(--color-text);
+}
+
+/* ==========================================================================
+   5. Inputs e Selects globais
+   ========================================================================== */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  min-height: 2.15rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  font-size: 0.875rem;
+  transition: border-color var(--transition-fast);
+}
+
+input:not([type='checkbox']):not([type='radio']):hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-border-strong);
+}
+
+/* ==========================================================================
+   6. Dialogs nativos (<dialog>)
+   ========================================================================== */
+dialog {
+  width: min(92vw, 30rem);
+  max-height: 90dvh;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+  overflow-y: auto;
+}
+
+dialog::backdrop {
+  background-color: oklch(0.14 0.01 260 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+dialog > h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+dialog form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+dialog form p {
+  display: grid;
+  gap: 0.3rem;
+}
+
+dialog form label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+dialog fieldset {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+dialog legend {
+  padding: 0 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+dialog menu {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border);
+}
+
+dialog [role='alert'] {
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--status-red-bg);
+  color: var(--status-red-text);
+  font-size: 0.875rem;
+}
+
+/* ==========================================================================
+   7. Utilitários de Status (texto e barras usando as cores relativas)
+   ========================================================================== */
+.status-funded,
+.status-spent,
+.status-variable {
+  color: var(--status-green-text);
+}
+
+.status-under,
+.status-goal-progress {
+  color: var(--status-yellow-text);
+}
+
+.status-over,
+.is-negative {
+  color: var(--status-red-text);
+  font-weight: 600;
+}
+
+.status-idle {
+  color: var(--color-text-muted);
+}
+
+.fill-funded,
+.fill-spent,
+.fill-variable {
+  background-color: var(--status-green-bar);
+}
+
+.layer-activity {
+  background-color: var(--status-green-bar-soft);
+}
+
+.fill-under,
+.fill-goal-progress {
+  background-color: var(--status-yellow-bar);
+}
+
+.fill-over {
+  background-color: var(--status-red-bar);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--status-red-bar),
+    var(--status-red-bar) 6px,
+    var(--status-red-bar-soft) 6px,
+    var(--status-red-bar-soft) 12px
+  );
+}
