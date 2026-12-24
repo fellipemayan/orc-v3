@@ -7,11 +7,12 @@
   --font-icon: 'Material Symbols Outlined';
 
   /* Superfícies e texto neutros */
-  --color-bg: oklch(0.98 0.003 260);
+  --color-bg: oklch(0.99 0 260);
+  --color-bg-hover: oklch(0.98 0 260);
   --color-surface: oklch(1 0 0);
   --color-surface-muted: oklch(0.96 0.005 260);
-  --color-surface-hover: oklch(0.935 0.006 260);
-  --color-border: oklch(0.89 0.008 260);
+  --color-surface-hover: oklch(0.96 0 260);
+  --color-border: oklch(0.8 0.008 260);
   --color-border-strong: oklch(0.78 0.012 260);
 
   --color-text: oklch(0.21 0.014 260);
@@ -19,7 +20,7 @@
   --color-text-inverse: oklch(0.99 0.002 260);
 
   /* Cores base de status */
-  --status-green-base: oklch(0.58 0.16 148);
+  --status-green-base: oklch(0.58 0.16 168);
   --status-yellow-base: oklch(0.74 0.16 85);
   --status-red-base: oklch(0.58 0.21 27);
 
@@ -65,6 +66,7 @@
 
   /* Superfícies e texto neutros */
   --color-bg: oklch(0.15 0.01 260);
+  --color-bg-hover: oklch(0.23 0.014 260);
   --color-surface: oklch(0.195 0.012 260);
   --color-surface-muted: oklch(0.24 0.013 260);
   --color-surface-hover: oklch(0.285 0.014 260);
@@ -112,6 +114,7 @@
     color-scheme: dark;
 
     --color-bg: oklch(0.15 0.01 260);
+    --color-bg-hover: oklch(0.23 0.014 260);
     --color-surface: oklch(0.195 0.012 260);
     --color-surface-muted: oklch(0.24 0.013 260);
     --color-surface-hover: oklch(0.285 0.014 260);
@@ -166,6 +169,33 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+html,
+body,
+#__nuxt {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--color-text-muted) 35%, transparent);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--color-text-muted) 60%, transparent);
 }
 
 body {
@@ -251,7 +281,7 @@ button,
   min-height: 2.15rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background-color: var(--color-surface);
   color: var(--color-text);
   font-size: 0.875rem;

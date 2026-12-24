@@ -2,7 +2,6 @@
 import { formatCentsToBrl } from '~/utils/currency'
 import type {
   CategoryGroupRecord,
-  CategoryKind,
   CategoryRecord,
   MonthCategoryRow,
 } from '~/composables/useOrcBudgetPlan'
@@ -109,11 +108,11 @@ const groupTotals = computed(() => {
   return { assigned, activity, available }
 })
 
-function kindBadgeLabel(kind: CategoryKind): string {
-  if (kind === 'fixed') return 'Fixa'
-  if (kind === 'goal') return 'Meta'
-  return 'Variável'
-}
+const isGroupActivityMatched = computed(() => {
+  const assigned = Math.abs(groupTotals.value.assigned)
+  const spent = Math.abs(groupTotals.value.activity)
+  return assigned > 0 && spent === assigned
+})
 
 function positionMenuFromEvent(event: MouseEvent, estimatedHeight = 260) {
   const trigger = event.currentTarget as HTMLElement | null
@@ -251,6 +250,16 @@ function rowProgressStyle(catId: string) {
     '--act-pct': `${Math.max(0, Math.min(100, p.activityPercent))}%`,
   }
 }
+
+function isActivityMatchedToAllocated(categoryId: string): boolean {
+  const assigned = Math.abs(getAssigned(categoryId))
+  const spent = Math.abs(getActivity(categoryId))
+  return assigned > 0 && spent === assigned
+}
+
+function isActivityZero(categoryId: string): boolean {
+  return Math.abs(getActivity(categoryId)) === 0
+}
 </script>
 
 <template>
@@ -301,7 +310,15 @@ function rowProgressStyle(catId: string) {
       </div>
 
       <span class="summary-col tabular-nums">{{ formatCentsToBrl(groupTotals.assigned) }}</span>
-      <span class="summary-col tabular-nums">{{ formatCentsToBrl(groupTotals.activity) }}</span>
+      <span
+        class="summary-col tabular-nums"
+        :class="{
+          'is-zero': groupTotals.activity === 0,
+          'is-activity-matched': isGroupActivityMatched,
+        }"
+      >
+        {{ formatCentsToBrl(groupTotals.activity) }}
+      </span>
       <span class="summary-col tabular-nums" :class="{ 'is-negative': groupTotals.available < 0 }">
         {{ formatCentsToBrl(groupTotals.available) }}
       </span>
@@ -329,27 +346,6 @@ function rowProgressStyle(catId: string) {
               <col class="col-num">
               <col class="col-actions">
             </colgroup>
-            <thead>
-              <tr>
-                <th scope="col" class="cat-col">
-                  <span class="col-label--full">Categoria</span>
-                  <span class="col-label--short" aria-hidden="true">Cat.</span>
-                </th>
-                <th scope="col" class="num-col">
-                  <span class="col-label--full">Alocado</span>
-                  <span class="col-label--short" aria-hidden="true">Aloc.</span>
-                </th>
-                <th scope="col" class="num-col">
-                  <span class="col-label--full">Atividade</span>
-                  <span class="col-label--short" aria-hidden="true">Ativ.</span>
-                </th>
-                <th scope="col" class="num-col">
-                  <span class="col-label--full">Disponível</span>
-                  <span class="col-label--short" aria-hidden="true">Disp.</span>
-                </th>
-                <th scope="col" class="actions-col"><span class="sr-only">Ações</span></th>
-              </tr>
-            </thead>
             <tbody>
               <tr
                 v-if="categories.length === 0"
@@ -361,105 +357,123 @@ function rowProgressStyle(catId: string) {
                 </td>
               </tr>
 
-              <tr
-                v-for="cat in categories"
-                :key="cat.id"
-                class="category-row"
-                :class="[
-                  `progress--${getProgress(cat.id).variant}`,
-                  { 'is-row-drag-over': dragOverCategoryId === cat.id },
-                ]"
-                :style="rowProgressStyle(cat.id)"
-                @dragover="handleCategoryDragOver(cat.id, $event)"
-                @dragleave="handleCategoryDragLeave(cat.id)"
-                @drop="handleCategoryDrop(cat.id, $event)"
-              >
-                <td class="cat-cell">
-                  <div class="cat-main">
+              <template v-for="cat in categories" :key="cat.id">
+                <tr
+                  class="category-row"
+                  :class="[
+                    `progress--${getProgress(cat.id).variant}`,
+                    { 'is-row-drag-over': dragOverCategoryId === cat.id },
+                  ]"
+                  :style="rowProgressStyle(cat.id)"
+                  @dragover="handleCategoryDragOver(cat.id, $event)"
+                  @dragleave="handleCategoryDragLeave(cat.id)"
+                  @drop="handleCategoryDrop(cat.id, $event)"
+                >
+                  <td class="cat-cell">
+                    <div class="cat-main">
+                      <button
+                        type="button"
+                        class="drag-handle drag-handle--sm"
+                        draggable="true"
+                        title="Arrastar categoria"
+                        aria-label="Arrastar categoria"
+                        @dragstart="handleCategoryDragStart(cat.id, $event)"
+                      >
+                        ⋮⋮
+                      </button>
+
+                      <div class="cat-meta">
+                        <div class="cat-name-line">
+                          <span
+                            v-if="getCategoryIcon(cat)"
+                            class="cat-icon material-symbols-outlined"
+                            aria-hidden="true"
+                          >
+                            {{ getCategoryIcon(cat) }}
+                          </span>
+                          <span class="cat-name">{{ cat.name }}</span>
+                        </div>
+
+                        <template v-for="progress in [getProgress(cat.id)]" :key="cat.id">
+                          <div class="progress-wrap desktop-only">
+                            <div class="progress-track" :class="`progress--${progress.variant}`">
+                              <span
+                                class="progress-fill progress-fill--allocated"
+                                :style="{ width: `${progress.allocatedPercent}%` }"
+                              />
+                              <span
+                                class="progress-fill progress-fill--activity"
+                                :style="{ width: `${progress.activityPercent}%` }"
+                              />
+                            </div>
+                            <span class="progress-label">{{ progress.label }}</span>
+                          </div>
+                        </template>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="num-col btn-col tabular-nums">
                     <button
                       type="button"
-                      class="drag-handle drag-handle--sm"
-                      draggable="true"
-                      title="Arrastar categoria"
-                      aria-label="Arrastar categoria"
-                      @dragstart="handleCategoryDragStart(cat.id, $event)"
+                      class="cell-value-btn"
+                      @click="emit('edit-allocation', cat.id, cat.name)"
                     >
-                      ⋮⋮
+                      {{ formatCentsToBrl(getAssigned(cat.id)) }}
                     </button>
+                  </td>
 
-                    <div class="cat-meta">
-                      <div class="cat-name-line">
-                        <span
-                          v-if="getCategoryIcon(cat)"
-                          class="cat-icon material-symbols-outlined"
-                          aria-hidden="true"
-                        >
-                          {{ getCategoryIcon(cat) }}
-                        </span>
-                        <span class="cat-name">{{ cat.name }}</span>
-                      </div>
+                  <td class="num-col btn-col tabular-nums">
+                    <button
+                      type="button"
+                      class="cell-value-btn"
+                      :class="{
+                        'is-zero': isActivityZero(cat.id),
+                        'is-activity-matched': isActivityMatchedToAllocated(cat.id),
+                      }"
+                      :title="`Lançar movimento em ${cat.name}`"
+                      :aria-label="`Lançar movimento em ${cat.name}`"
+                      @click="emit('quick-tx', cat.id)"
+                    >
+                      {{ formatCentsToBrl(getActivity(cat.id)) }}
+                    </button>
+                  </td>
 
-                      <template v-for="progress in [getProgress(cat.id)]" :key="cat.id">
-                        <div class="progress-wrap desktop-only">
-                          <div class="progress-track" :class="`progress--${progress.variant}`">
-                            <span
-                              class="progress-fill progress-fill--allocated"
-                              :style="{ width: `${progress.allocatedPercent}%` }"
-                            />
-                            <span
-                              class="progress-fill progress-fill--activity"
-                              :style="{ width: `${progress.activityPercent}%` }"
-                            />
-                          </div>
-                          <span class="progress-label">{{ progress.label }}</span>
-                        </div>
-                      </template>
-                    </div>
-                  </div>
-                </td>
-
-                <td class="num-col tabular-nums">
-                  <button
-                    type="button"
-                    class="cell-value-btn"
-                    @click="emit('edit-allocation', cat.id, cat.name)"
+                  <td
+                    class="num-col tabular-nums"
+                    :class="{ 'is-negative': getAvailable(cat.id) < 0 }"
                   >
-                    {{ formatCentsToBrl(getAssigned(cat.id)) }}
-                  </button>
-                </td>
+                    {{ formatCentsToBrl(getAvailable(cat.id)) }}
+                  </td>
 
-                <td class="num-col tabular-nums">
-                  <button
-                    type="button"
-                    class="cell-value-btn"
-                    :title="`Lançar movimento em ${cat.name}`"
-                    :aria-label="`Lançar movimento em ${cat.name}`"
-                    @click="emit('quick-tx', cat.id)"
-                  >
-                    {{ formatCentsToBrl(getActivity(cat.id)) }}
-                  </button>
-                </td>
+                  <td class="actions-col">
+                    <button
+                      type="button"
+                      class="icon-action"
+                      data-orc-menu-trigger
+                      aria-label="Ações da categoria"
+                      :aria-expanded="openCategoryMenuId === cat.id"
+                      @click.stop="toggleCategoryMenu(cat.id, $event)"
+                    >
+                      ⋮
+                    </button>
+                  </td>
+                </tr>
 
-                <td
-                  class="num-col tabular-nums"
-                  :class="{ 'is-negative': getAvailable(cat.id) < 0 }"
+                <tr
+                  class="progress-meter-row mobile-only"
+                  :class="`progress--${getProgress(cat.id).variant}`"
+                  :style="rowProgressStyle(cat.id)"
+                  aria-hidden="true"
                 >
-                  {{ formatCentsToBrl(getAvailable(cat.id)) }}
-                </td>
-
-                <td class="actions-col">
-                  <button
-                    type="button"
-                    class="icon-action"
-                    data-orc-menu-trigger
-                    aria-label="Ações da categoria"
-                    :aria-expanded="openCategoryMenuId === cat.id"
-                    @click.stop="toggleCategoryMenu(cat.id, $event)"
-                  >
-                    ⋮
-                  </button>
-                </td>
-              </tr>
+                  <td colspan="5" class="progress-meter-cell">
+                    <div class="row-progress-bar">
+                      <span class="row-progress-bar__alloc" />
+                      <span class="row-progress-bar__act" />
+                    </div>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -584,7 +598,8 @@ function rowProgressStyle(catId: string) {
 </template>
 
 <style scoped>
-table td, span {
+table td,
+span {
   font-size: 0.875rem;
 }
 
@@ -596,8 +611,12 @@ table td, span {
   --bar-act: var(--status-green-text);
   min-width: 0;
   max-width: 100%;
-  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+.mobile-only {
+  display: none;
 }
 
 .collapse-btn {
@@ -661,8 +680,9 @@ table td, span {
   cursor: pointer;
 }
 
-.cell-value-btn:hover {
-  background: color-mix(in oklch, var(--color-surface) 80%, var(--color-text) 20%);
+.is-zero,
+.is-activity-matched {
+  color: var(--color-text-muted);
 }
 
 .actions-col .icon-action,
@@ -676,13 +696,14 @@ table td, span {
   border-color: var(--color-text);
 }
 
-/* Mesma grade de colunas da tabela para alinhar totais verticalmente */
 .group-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, var(--num-col-w)) var(--actions-col-w);
   align-items: center;
   gap: 0;
   padding: 0;
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .group-title-wrap {
@@ -691,10 +712,6 @@ table td, span {
   gap: 0.35rem;
   min-width: 0;
   padding: 0.25rem 0.5rem;
-}
-
-.col-label--short {
-  display: none;
 }
 
 .group-title {
@@ -731,7 +748,7 @@ table td, span {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
+  overflow-x: clip;
 }
 
 .budget-table {
@@ -749,34 +766,16 @@ table td, span {
   width: var(--actions-col-w);
 }
 
-.budget-table thead {
-  background-color: var(--color-surface);
-}
-
 .budget-table th,
 .budget-table td {
   padding: 0.25rem var(--cell-pad-x);
   border-bottom: 1px dashed var(--color-border-strong);
   vertical-align: middle;
+  min-width: 0;
 }
 
 .budget-table tbody tr:last-child > td {
   border-bottom: 0;
-}
-
-.budget-table th {
-  font-size: 0.7rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
-  text-align: left;
-  border-bottom-style: solid;
-  border-bottom-color: color-mix(in oklch, var(--color-border) 70%, transparent);
-}
-
-.cat-col {
-  padding-left: 4rem !important;
 }
 
 .num-col {
@@ -785,52 +784,69 @@ table td, span {
   white-space: nowrap;
 }
 
+.btn-col {
+  padding: 0 !important;
+}
+
 .actions-col {
   width: var(--actions-col-w);
   padding: 0 !important;
 }
 
 .category-row {
-  --row-bg: var(--color-bg);
+  --row-bg: var(--color-surface);
   background-color: var(--row-bg);
   transition: background-color var(--transition-fast);
 }
 
-.category-row:nth-child(even) {
-  --row-bg: var(--color-surface);
-}
-
 .category-row:hover {
-  --row-bg: var(--color-surface-hover);
+  --row-bg: var(--color-bg-hover);
 }
 
 .category-row > td {
+  transition: background-color var(--transition-fast);
   background-color: var(--row-bg);
 }
 
 .category-row.progress--under,
-.category-row.progress--goal-progress {
+.category-row.progress--goal-progress,
+.progress-meter-row.progress--under,
+.progress-meter-row.progress--goal-progress {
   --bar-alloc: var(--status-yellow-text);
 }
 
-.category-row.progress--over {
+.category-row.progress--over,
+.progress-meter-row.progress--over {
   --bar-alloc: var(--status-red-text);
   --bar-act: var(--status-red-text);
+}
+
+.progress-meter-row,
+.progress-meter-cell {
+  padding: 0 !important;
+  border: 0 !important;
+  height: 2px;
+  line-height: 0;
+}
+
+.cat-cell {
+  overflow: hidden;
 }
 
 .cat-main {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding-left: 2rem !important;
+  min-width: 0;
+  padding-left: 2rem;
 }
 
 .cat-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
+  min-width: 1.35rem;
+  height: 1.35rem;
   font-size: 1rem;
   line-height: 1;
   flex-shrink: 0;
@@ -846,12 +862,13 @@ table td, span {
 .cat-name-line {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  min-width: 10rem;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .cat-name {
   font-weight: 500;
+  min-width: 0;
 }
 
 .progress-wrap {
@@ -971,18 +988,6 @@ table td, span {
   color: var(--color-text-muted);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 .group-add-cat-btn {
   display: inline-flex;
   align-items: center;
@@ -1023,39 +1028,43 @@ table td, span {
 
 @media (max-width: 720px) {
   .group-card {
-    --num-col-w: 5.75rem;
-    --actions-col-w: 1.5rem;
-    --cell-pad-x: 0.25rem;
+    --num-col-w: 4.85rem;
+    --actions-col-w: 1.75rem;
+    --cell-pad-x: 0.2rem;
   }
 
   .desktop-only {
     display: none;
   }
 
-  /* Barra na base da linha sem criar 6ª coluna */
-  .category-row > td {
-    background-image:
-      linear-gradient(to right, var(--bar-alloc) 0 var(--alloc-pct, 0%), transparent var(--alloc-pct, 0%)),
-      linear-gradient(to right, var(--bar-act) 0 var(--act-pct, 0%), transparent var(--act-pct, 0%));
-    background-repeat: no-repeat;
-    background-position: left bottom, left bottom;
-    background-size: 100% 2px, 100% 2px;
+  .mobile-only {
+    display: table-row;
   }
 
-  .col-label--full {
-    display: none;
-  }
-
-  .col-label--short {
-    display: inline;
-    font-size: 0.75rem;
-  }
-
-  .budget-table th {
-    padding-inline: var(--cell-pad-x);
-    letter-spacing: 0.02em;
+  .progress-meter-cell .row-progress-bar {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: color-mix(in oklch, var(--color-border) 45%, transparent);
     overflow: hidden;
-    text-overflow: ellipsis;
+  }
+
+  .row-progress-bar__alloc,
+  .row-progress-bar__act {
+    position: absolute;
+    inset: 0 auto 0 0;
+    height: 100%;
+  }
+
+  .row-progress-bar__alloc {
+    width: var(--alloc-pct, 0%);
+    background: var(--bar-alloc);
+  }
+
+  .row-progress-bar__act {
+    width: var(--act-pct, 0%);
+    background: var(--bar-act);
   }
 
   .group-title-wrap {
@@ -1064,29 +1073,19 @@ table td, span {
   }
 
   .summary-col,
-  .budget-table th,
   .budget-table td,
   .cell-value-btn {
-    font-size: 0.75rem;
-  }
-
-  .cat-meta {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .cat-col {
-    padding-left: 0.5rem !important;
+    font-size: 0.72rem;
   }
 
   .cat-main {
-    padding-left: 0 !important;
-    gap: 0.25rem;
+    padding-left: 0;
+    gap: 0.2rem;
   }
 
-  .cat-name-line {
-    min-width: 0;
-    flex-wrap: nowrap;
+  .cat-icon {
+    min-width: 1.1rem;
+    font-size: 0.9rem;
   }
 
   .cat-name {

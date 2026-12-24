@@ -744,7 +744,7 @@ defineExpose({
   padding-left: 0.5rem;
   font-size: 2rem;
   line-height: 1.5;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
 

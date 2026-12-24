@@ -90,6 +90,11 @@ const isMobilePicker = ref(false)
 const draftYear = ref(initialCycle.year)
 const draftMonth = ref(initialCycle.month)
 
+// Menu "Mais ações" (mobile)
+const moreActionsTriggerRef = ref<HTMLButtonElement | null>(null)
+const moreActionsPopoverRef = ref<HTMLDivElement | null>(null)
+const moreActionsOpen = ref(false)
+
 const formattedCycleTrigger = computed(() => {
   const name = MONTH_NAMES[selectedMonth.value - 1] ?? ''
   return `${name} de ${selectedYear.value}`
@@ -180,9 +185,13 @@ watch(
 function syncMobileMedia() {
   if (typeof window === 'undefined') return
   isMobilePicker.value = window.matchMedia('(max-width: 720px)').matches
+  if (!isMobilePicker.value) {
+    moreActionsOpen.value = false
+  }
 }
 
 function openCyclePicker() {
+  closeMoreActions()
   draftYear.value = selectedYear.value
   draftMonth.value = selectedMonth.value
   pickerOpen.value = true
@@ -229,20 +238,46 @@ function onCycleDialogBackdropClick(e: MouseEvent) {
   }
 }
 
-function handlePickerOutsideClick(event: PointerEvent) {
-  if (!pickerOpen.value || isMobilePicker.value) return
-  const target = event.target as Node | null
-  if (!target) return
-  if (cycleTriggerRef.value?.contains(target) || cyclePopoverRef.value?.contains(target)) {
-    return
-  }
+function toggleMoreActions() {
   closeCyclePicker()
+  moreActionsOpen.value = !moreActionsOpen.value
 }
 
-function handlePickerEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && pickerOpen.value) {
+function closeMoreActions() {
+  moreActionsOpen.value = false
+}
+
+function triggerMoreAction(action: () => void) {
+  closeMoreActions()
+  action()
+}
+
+function handleOutsideClick(event: PointerEvent) {
+  const target = event.target as Node | null
+  if (!target) return
+
+  if (
+    pickerOpen.value &&
+    !isMobilePicker.value &&
+    !cycleTriggerRef.value?.contains(target) &&
+    !cyclePopoverRef.value?.contains(target)
+  ) {
     closeCyclePicker()
   }
+
+  if (
+    moreActionsOpen.value &&
+    !moreActionsTriggerRef.value?.contains(target) &&
+    !moreActionsPopoverRef.value?.contains(target)
+  ) {
+    closeMoreActions()
+  }
+}
+
+function handleEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  if (pickerOpen.value) closeCyclePicker()
+  if (moreActionsOpen.value) closeMoreActions()
 }
 
 // Erros de dialog
@@ -848,8 +883,8 @@ async function handleQuickTx() {
 onMounted(async () => {
   syncMobileMedia()
   window.addEventListener('resize', syncMobileMedia)
-  window.addEventListener('pointerdown', handlePickerOutsideClick)
-  window.addEventListener('keydown', handlePickerEscape)
+  window.addEventListener('pointerdown', handleOutsideClick)
+  window.addEventListener('keydown', handleEscape)
 
   loadSettings()
   const active = getCurrentCycleKey()
@@ -862,8 +897,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', syncMobileMedia)
-  window.removeEventListener('pointerdown', handlePickerOutsideClick)
-  window.removeEventListener('keydown', handlePickerEscape)
+  window.removeEventListener('pointerdown', handleOutsideClick)
+  window.removeEventListener('keydown', handleEscape)
 })
 </script>
 
@@ -937,12 +972,69 @@ onBeforeUnmount(() => {
 
       <section class="budget-actions" aria-labelledby="acoes-orcamento">
         <h2 id="acoes-orcamento" class="sr-only">Ações</h2>
-        <button type="button" @click="openCreateGroupDialog">Novo grupo</button>
-        <button type="button" :disabled="categories.length < 2" @click="openCoverDialog()">Cobrir déficit</button>
-        <button type="button" @click="openQuickTxDialog()" class="btn-primary" id="movement">
+
+        <button type="button" class="desktop-action" @click="openCreateGroupDialog">
+          Novo grupo
+        </button>
+        <button
+          type="button"
+          class="desktop-action"
+          :disabled="categories.length < 2"
+          @click="openCoverDialog()"
+        >
+          Cobrir déficit
+        </button>
+
+        <button type="button" class="btn-primary" id="movement" @click="openQuickTxDialog()">
           Lançar movimento
         </button>
+
+        <button
+          ref="moreActionsTriggerRef"
+          type="button"
+          class="mobile-more-trigger"
+          aria-label="Mais ações"
+          aria-haspopup="menu"
+          :aria-expanded="moreActionsOpen"
+          @click="toggleMoreActions"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+        </button>
+
+        <div
+          v-if="moreActionsOpen"
+          ref="moreActionsPopoverRef"
+          class="more-actions-popover"
+          role="menu"
+          aria-label="Mais ações do orçamento"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            @click="triggerMoreAction(openCreateGroupDialog)"
+          >
+            <span class="material-symbols-outlined menu-icon" aria-hidden="true">create_new_folder</span>
+            <span>Novo grupo</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            :disabled="categories.length < 2"
+            @click="triggerMoreAction(() => openCoverDialog())"
+          >
+            <span class="material-symbols-outlined menu-icon" aria-hidden="true">healing</span>
+            <span>Cobrir déficit</span>
+          </button>
+        </div>
       </section>
+
+      <div class="budget-columns-bar" aria-hidden="true">
+        <span class="budget-col-label">Categoria</span>
+        <span class="budget-col-label is-num">Alocado</span>
+        <span class="budget-col-label is-num">Atividade</span>
+        <span class="budget-col-label is-num">Disponível</span>
+        <span class="budget-col-spacer" />
+      </div>
     </div>
 
     <!-- Popover ancorado (desktop) -->
@@ -1123,22 +1215,29 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .budget-page {
+  --num-col-w: 8rem;
+  --actions-col-w: 2rem;
+  --cell-pad-x: 0.5rem;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 0;
   width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   max-width: 100%;
-  overflow-x: clip;
+  overflow: hidden;
   align-self: stretch;
   justify-self: stretch;
-  align-content: start;
-  min-height: 100%;
 }
 
 .budget-sticky-head {
   display: grid;
   min-width: 0;
   max-width: 100%;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
 }
 
 .sr-only {
@@ -1163,7 +1262,14 @@ onBeforeUnmount(() => {
   background-color: var(--color-surface);
 }
 
-.cycle-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.cycle-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
 
 .cycle-trigger {
   anchor-name: --cycle-trigger;
@@ -1171,12 +1277,19 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: 0;
+  border: none;
+  border-inline: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
   font-weight: 500;
   cursor: pointer;
+}
+
+.icon-btn {
+  height: 100%;
+  border: none;
+  border-radius: 0;
 }
 
 .cycle-trigger:hover:not(:disabled) {
@@ -1276,14 +1389,85 @@ onBeforeUnmount(() => {
 #movement {
   margin-left: auto;
 }
-.ready-to-assign { display: flex; align-items: baseline; gap: 0.5rem; margin-left: auto; text-align: right; }
-.rta-label { font-size: 0.85rem; font-weight: 500; color: var(--color-text-muted); }
-.rta-value { font-size: 1.6rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
-.rta-pending .rta-value { color: var(--status-yellow-text); }
-.rta-balanced .rta-value { color: var(--status-green-text); }
-.rta-negative .rta-value { color: var(--status-red-text); }
 
-.budget-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; background-color: var(--color-surface); }
+.ready-to-assign {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-left: auto;
+  text-align: right;
+}
+
+.rta-label {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.rta-value {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.rta-pending .rta-value {
+  color: var(--status-green-text);
+}
+
+.rta-balanced .rta-value {
+  color: var(--color-text-muted);
+}
+
+.rta-negative .rta-value {
+  color: var(--status-red-text);
+}
+
+.budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background-color: var(--color-surface);
+}
+
+.mobile-more-trigger,
+.more-actions-popover {
+  display: none;
+}
+
+.budget-columns-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, var(--num-col-w)) var(--actions-col-w);
+  align-items: center;
+  gap: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.budget-columns-bar > .budget-col-label {
+  padding: 0.5rem var(--cell-pad-x);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.budget-columns-bar > .budget-col-label:first-child {
+  padding-left: 3.75rem;
+}
+
+.budget-col-label.is-num {
+  text-align: right;
+}
+
+.budget-col-spacer {
+  width: var(--actions-col-w);
+}
 
 .budget-groups {
   display: grid;
@@ -1291,21 +1475,44 @@ onBeforeUnmount(() => {
   gap: 0;
   width: 100%;
   min-width: 0;
+  min-height: 0;
   max-width: 100%;
+  overflow-y: auto;
   overflow-x: clip;
+  overscroll-behavior: contain;
 }
 
 @media (max-width: 720px) {
-  .budget-sticky-head {
-    position: sticky;
-    top: var(--app-header-height, 0px);
-    z-index: 30;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+  .budget-page {
+    --num-col-w: 4.85rem;
+    --actions-col-w: 1.75rem;
+    --cell-pad-x: 0.2rem;
+    height: calc(100dvh - var(--app-header-height, 0px));
+    min-height: 0;
+  }
+
+  .budget-groups {
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .budget-columns-bar {
+    padding-inline: 0;
+  }
+
+  .budget-columns-bar > .budget-col-label {
+    padding-inline: var(--cell-pad-x);
+    font-size: 0.65rem;
+    letter-spacing: 0.02em;
+  }
+
+  .budget-columns-bar > .budget-col-label:first-child {
+    padding-left: 1.35rem;
   }
 
   .cycle-toolbar {
-    gap: 0.5rem;
+    gap: 1rem;
   }
 
   .cycle-picker {
@@ -1332,17 +1539,86 @@ onBeforeUnmount(() => {
   }
 
   .budget-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: 0.4rem;
   }
 
-  .budget-actions > button {
-    flex: 1 1 calc(50% - 0.2rem);
-    min-width: 0;
+  .desktop-action {
+    display: none;
   }
 
   #movement {
-    flex-basis: 100%;
+    width: 100%;
     margin-left: 0;
+  }
+
+  .mobile-more-trigger {
+    anchor-name: --more-actions-trigger;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 100%;
+    min-height: 2.35rem;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .mobile-more-trigger:hover {
+    background: var(--color-surface-hover);
+  }
+
+  .more-actions-popover {
+    position: fixed;
+    position-anchor: --more-actions-trigger;
+    top: calc(anchor(bottom) + 6px);
+    right: anchor(right);
+    z-index: 950;
+    min-width: 12.5rem;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.35rem;
+    border: 1px solid var(--color-border-strong, var(--color-border));
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: 0 12px 28px color-mix(in oklch, var(--color-text) 16%, transparent);
+  }
+
+  .more-actions-popover button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .more-actions-popover button:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--color-surface) 84%, var(--color-text) 16%);
+  }
+
+  .more-actions-popover button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .more-actions-popover .menu-icon {
+    font-size: 1.05rem;
+    opacity: 0.8;
+    flex-shrink: 0;
   }
 }
 </style>
