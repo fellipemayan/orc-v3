@@ -11,25 +11,38 @@ export default defineNuxtConfig({
   },
 
   pwa: {
-    registerType: 'prompt',
+    registerType: 'autoUpdate',
     manifest: {
-      name: 'ORC',
+      name: 'ORC — Orçamento',
       short_name: 'ORC',
+      start_url: '/',
       display: 'standalone',
-      theme_color: '#111111',
-      background_color: '#111111',
+      background_color: '#1d2229',
+      theme_color: '#1d2229',
       icons: [
-        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-        { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: '/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
   },
 
   app: {
     head: {
+      title: 'ORC',
+      titleTemplate: '%s · ORC',
+      htmlAttrs: {
+        lang: 'pt-BR',
+      },
+      meta: [
+        { name: 'theme-color', content: '#1d2229' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
+      ],
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {

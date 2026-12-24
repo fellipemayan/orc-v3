@@ -1,4 +1,8 @@
 <script setup lang="ts">
+useSeoMeta({
+  title: 'Contas',
+})
+
 import { digitsToSignedCents, formatCentsInput, formatCentsToBrl } from '~/utils/currency'
 import type { AccountRecord, AccountType } from '~/composables/useOrcAccountsLedger'
 import OrcAccountDialogs from '~/components/ledger/OrcAccountDialogs.vue'

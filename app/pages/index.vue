@@ -1,4 +1,8 @@
 <script setup lang="ts">
+useSeoMeta({
+  title: 'Orçamento',
+})
+
 import { formatCentsInput, formatCentsToBrl } from '~/utils/currency'
 
 import type OrcBudgetDialogs from '~/components/budget/OrcBudgetDialogs.vue'

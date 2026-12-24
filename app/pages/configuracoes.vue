@@ -1,4 +1,7 @@
 <script setup lang="ts">
+useSeoMeta({
+  title: 'Configurações',
+})
 const { settings, loadSettings, saveSettings } = useOrcCycleSettings()
 const { notifyStatus } = useOrcSnackbar()
 

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+useSeoMeta({
+  title: 'Movimentações',
+})
+
 import { digitsToSignedCents, formatCentsInput, formatCentsToBrl } from '~/utils/currency'
 import type { TxStatus } from '~/composables/useOrcAccountsLedger'
 
